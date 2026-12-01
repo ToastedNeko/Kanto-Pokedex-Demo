@@ -1,6 +1,7 @@
 package com.puggles.pokedexdemo
 
 import android.os.Bundle
+import android.widget.Space
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,8 +26,10 @@ import androidx.navigation.compose.composable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -276,11 +279,12 @@ fun PokemonItem(
                 fontSize = 18.sp
             )
             if (pokemon.types.isNotEmpty()) {
-                Text(
-                    text = pokemon.types.joinToString(" / "),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    pokemon.types.forEach { type ->
+                        TypeBadge(type)
+                    }
+                }
             }
         }
 
@@ -306,4 +310,40 @@ fun PokeBallButton(
             .size(size),
 
         filterQuality = FilterQuality.None)
+}
+
+// labels for Pokemon types
+@Composable
+fun TypeBadge(type: String) {
+    Text(
+        text = type.uppercase(),
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        color = Color.White,
+        modifier = Modifier
+
+            .background(typeColor(type), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
+}
+
+// colors for each Pokemon type badge
+fun typeColor (type: String): Color = when (type) {
+    "normal" -> Color(0xFFA8A878)
+    "fire" -> Color(0xFFF08030)
+    "water" -> Color(0xFF6890F0)
+    "electric" -> Color(0xFFF8D030)
+    "grass" -> Color(0xFF78C850)
+    "ice" -> Color(0xFF98D8D8)
+    "fighting" -> Color(0xFFC03028)
+    "poison" -> Color(0xFFA040A0)
+    "ground" -> Color(0xFFE0C068)
+    "flying" -> Color(0xFFA890F0)
+    "psychic" -> Color(0xFFF85888)
+    "bug" -> Color(0xFFA8B820)
+    "rock" -> Color(0xFFB8A038)
+    "ghost" -> Color(0xFF705898)
+    "dragon" -> Color(0xFF7038F8)
+
+    else -> Color.Gray
 }
