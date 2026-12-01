@@ -192,7 +192,16 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     DexBox {
                         Text("Number: #${p.id.toString().padStart(3, '0')}")
                         val gen1TypeNames = pokemon?.types ?: emptyList()
-                        Text("Type: ${gen1TypeNames.joinToString(" / ") { it.replaceFirstChar { c -> c.uppercase() } }}")
+//                        Text("Type: ${gen1TypeNames.joinToString(" / ") { it.replaceFirstChar { c -> c.uppercase() } }}")
+                       Row(
+                           verticalAlignment = Alignment.CenterVertically,
+                           horizontalArrangement = Arrangement.spacedBy(6.dp)
+                       ){
+                           Text("Type:")
+                           gen1TypeNames.forEach { type ->
+                               TypeBadge(type)
+                           }
+                       }
                         Text("Height: ${feet}'$inches\"")
                         Text("Weight: $pounds lbs")
                     }
