@@ -11,7 +11,7 @@ import com.google.gson.Gson
 import java.io.File
 
 class PokemonListCache(context: Context) {
-    private val file = File(context.filesDir, " pokemon_list.json")
+    private val file = File(context.filesDir, "pokemon_list.json")
     private val gson = Gson()
 
     // save the list to the file as a JSON

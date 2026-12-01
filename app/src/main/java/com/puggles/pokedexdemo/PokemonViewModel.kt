@@ -85,6 +85,11 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     // load each Pokemon from the game selected
     private fun loadPokemon() {
         viewModelScope.launch {
+            val saved = listCache.load()
+            if (saved.isNotEmpty()) {
+                val savedCaughtIds = preferences.caughtIds(_currentVersion.value).first()
+                _pokemonList.value = saved.map { p -> p.copy(isCaught = savedCaughtIds.contains(p.id)) }
+            }
             try {
                 val response = api.getPokemonList(limit = 151, offset = 0)
                 val caughtIds = preferences.caughtIds(_currentVersion.value).first()
@@ -96,7 +101,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                         isCaught = caughtIds.contains(id)
                     )
                 }
-                _pokemonList.value = pokemon
+                if(saved.isEmpty()) _pokemonList.value = pokemon
                 // load Gen1 Pokemon types (grass, poison, etc.)
                 // give each Pokemon its type(s)
                 loadTypes()
