@@ -1,7 +1,6 @@
 package com.puggles.pokedexdemo
 
 import android.os.Bundle
-import android.widget.Space
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -315,11 +314,12 @@ fun PokeBallButton(
 // labels for Pokemon types
 @Composable
 fun TypeBadge(type: String) {
+
     Text(
         text = type.uppercase(),
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = onTypeColor(type),
         modifier = Modifier
 
             .background(typeColor(type), RoundedCornerShape(50))
@@ -346,4 +346,9 @@ fun typeColor (type: String): Color = when (type) {
     "dragon" -> Color(0xFF7038F8)
 
     else -> Color.Gray
+}
+
+fun onTypeColor(type: String): Color = when (type) {
+    "electric", "ice", "ground" -> Color.Black
+    else -> Color.White
 }
