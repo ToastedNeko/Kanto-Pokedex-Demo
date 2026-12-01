@@ -77,7 +77,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     // switch version and reload the caught status for chosen version
     fun setVersion(version: GameVersion) {
         _currentVersion.value = version
-        loadPokemon()
+        refreshCaught()
     }
 
     // load each Pokemon from the game selected
@@ -106,6 +106,19 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
             } catch (e: Exception) {
                 e.printStackTrace()
+            }
+        }
+    }
+
+    // update caught Pokemon with the list already there for use without internet
+    private fun refreshCaught() {
+        viewModelScope.launch {
+            // read the caught Pokemon
+            val caughtIds = preferences.caughtIds(_currentVersion.value).first()
+
+            // update this list above, updating isCaught
+            _pokemonList.value = _pokemonList.value.map { p ->
+                p.copy(isCaught = caughtIds.contains(p.id))
             }
         }
     }
@@ -140,7 +153,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     fun importAllCaught(data: String) {
         viewModelScope.launch {
             preferences.importAll(data)
-            loadPokemon()
+            refreshCaught()
         }
     }
 
@@ -149,7 +162,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 preferences.importAll("red:|blue:|yellow:")
-                loadPokemon()
+                refreshCaught()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
