@@ -21,7 +21,9 @@ data class Pokemon(
 class PokemonViewModel(application: Application) : AndroidViewModel(application) {
     private val _pokemonList = MutableStateFlow<List<Pokemon>>(emptyList())
     val pokemonList: StateFlow<List<Pokemon>> = _pokemonList.asStateFlow()
+
     private val preferences = CaughtPreferences(application)
+    private val listCache = PokemonListCache(application)
 
     // get the current game version
     private val _currentVersion = MutableStateFlow(GameVersion.RED)
@@ -104,6 +106,8 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                     p.copy(types = typesById[p.id] ?: listOf("normal"))
                 }
 
+                listCache.save(_pokemonList.value)
+
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -168,5 +172,4 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
-
 }
