@@ -191,7 +191,8 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     // info box
                     DexBox {
                         Text("Number: #${p.id.toString().padStart(3, '0')}")
-                        Text("Type: ${p.types.joinToString(" / ") { it.type.name.replaceFirstChar { c -> c.uppercase() } }}")
+                        val gen1TypeNames = pokemon?.types ?: emptyList()
+                        Text("Type: ${gen1TypeNames.joinToString(" / ") { it.replaceFirstChar { c -> c.uppercase() } }}")
                         Text("Height: ${feet}'$inches\"")
                         Text("Weight: $pounds lbs")
                     }
