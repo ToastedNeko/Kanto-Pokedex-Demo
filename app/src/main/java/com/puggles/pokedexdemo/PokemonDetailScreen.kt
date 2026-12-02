@@ -5,6 +5,8 @@
 
 package com.puggles.pokedexdemo
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,10 +52,13 @@ import androidx.compose.ui.unit.Dp
 fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () -> Unit) {
     var detail by remember { mutableStateOf<PokemonDetailResponse?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    // goes up by 1 each time Retry is tapped,
+    // which re-runs the download for this Pokémon's details
+    var retryCount by remember { mutableIntStateOf(0) }
     var flavorTextEntries by remember { mutableStateOf<List<FlavorTextEntry>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(pokemonId) {
+    LaunchedEffect(pokemonId, retryCount) {
         scope.launch {
             val saved = viewModel.detailCache.load(pokemonId)
             if (saved != null) {
@@ -255,8 +260,24 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
         }
 
     } else {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Failed to load details")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("No internet connection", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = {
+                isLoading = true
+                retryCount++
+            }) {
+                Text("Retry")
+            }
+            TextButton(onClick = onBack) {
+                Text("Back to list")
+            }
         }
     }
 }
