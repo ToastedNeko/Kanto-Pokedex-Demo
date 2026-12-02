@@ -94,6 +94,26 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // download all Pokemon details in the background to use offline
+    // will skip Pokemon already saved after first run
+    private fun prefetchDetails() {
+        viewModelScope.launch {
+            try {
+                for (id in 1..151) {
+                    // skip download if details already saved
+                    if(detailCache.load(id) != null ) continue
+                    val detail = api.getPokemonDetail(id)
+                    val species = api.getPokemonSpecies(id)
+                    val text = species.flavorTextEntries ?: emptyList()
+
+                    detailCache.save(id, SavedDetail(detail, text))
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     init {
         loadPokemon()
     }
@@ -137,6 +157,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
                 listCache.save(_pokemonList.value)
                 prefetchSprites()
+                prefetchDetails()
 
             } catch (e: Exception) {
                 e.printStackTrace()
