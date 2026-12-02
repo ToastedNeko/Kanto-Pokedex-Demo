@@ -9,6 +9,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import coil.imageLoader
+import coil.request.ImageRequest
 import kotlinx.coroutines.flow.first
 
 data class Pokemon(
@@ -24,6 +26,8 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
     private val preferences = CaughtPreferences(application)
     private val listCache = PokemonListCache(application)
+
+    val detailCache = PokemonDetailCache(application)
 
     // get the current game version
     private val _currentVersion = MutableStateFlow(GameVersion.RED)
@@ -72,6 +76,24 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
         typesById = found.mapValues { (_, list) -> list.sortedBy { it.first }.map { it.second } }
     }
 
+    // download sprites for Pokemon in the background
+    // Coil will save images so they work offline
+    private fun prefetchSprites() {
+        val context = getApplication<Application>()
+        val imageLoader = context.imageLoader
+
+        // Yellow's sprites separate from Red and Blue shared sprites
+        val versions = listOf(GameVersion.YELLOW, GameVersion.RED)
+
+        for (version in versions) {
+            for (id in 1..151) {
+                val request = ImageRequest.Builder(context).data(spriteUrl(id, version)).build()
+                // allows downloads while not blocking app
+                imageLoader.enqueue(request)
+            }
+        }
+    }
+
     init {
         loadPokemon()
     }
@@ -86,9 +108,11 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     private fun loadPokemon() {
         viewModelScope.launch {
             val saved = listCache.load()
+
             if (saved.isNotEmpty()) {
                 val savedCaughtIds = preferences.caughtIds(_currentVersion.value).first()
-                _pokemonList.value = saved.map { p -> p.copy(isCaught = savedCaughtIds.contains(p.id)) }
+                _pokemonList.value =
+                    saved.map { p -> p.copy(isCaught = savedCaughtIds.contains(p.id)) }
             }
             try {
                 val response = api.getPokemonList(limit = 151, offset = 0)
@@ -101,7 +125,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                         isCaught = caughtIds.contains(id)
                     )
                 }
-                if(saved.isEmpty()) _pokemonList.value = pokemon
+                if (saved.isEmpty()) _pokemonList.value = pokemon
                 // load Gen1 Pokemon types (grass, poison, etc.)
                 // give each Pokemon its type(s)
                 loadTypes()
@@ -112,6 +136,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                 }
 
                 listCache.save(_pokemonList.value)
+                prefetchSprites()
 
             } catch (e: Exception) {
                 e.printStackTrace()

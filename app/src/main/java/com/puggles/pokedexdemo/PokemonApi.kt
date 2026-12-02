@@ -62,8 +62,7 @@ data class TypeResponse(
 )
 
 data class TypePokemonEntry(
-    val slot: Int,
-    val pokemon: PokemonResult
+    val slot: Int, val pokemon: PokemonResult
 )
 
 // flavor text (Pokedex description) comes from the species endpoint.

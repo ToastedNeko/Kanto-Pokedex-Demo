@@ -55,13 +55,27 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
 
     LaunchedEffect(pokemonId) {
         scope.launch {
+            val saved = viewModel.detailCache.load(pokemonId)
+            if (saved != null) {
+                detail = saved.detail
+                flavorTextEntries = saved.flavorTextEntries
+                isLoading = false
+            }
+
             try {
                 val api = Retrofit.Builder().baseUrl("https://pokeapi.co/api/v2/")
                     .addConverterFactory(GsonConverterFactory.create()).build()
                     .create(PokemonApi::class.java)
-                detail = api.getPokemonDetail(pokemonId)
+
+                val freshDetail = api.getPokemonDetail(pokemonId)
                 val species = api.getPokemonSpecies(pokemonId)
-                flavorTextEntries = species.flavorTextEntries ?: emptyList()
+                val freshText = species.flavorTextEntries ?: emptyList()
+
+                detail = freshDetail
+                flavorTextEntries = freshText
+
+                viewModel.detailCache.save(pokemonId, SavedDetail(freshDetail, freshText))
+
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
@@ -193,15 +207,15 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                         Text("Number: #${p.id.toString().padStart(3, '0')}")
                         val gen1TypeNames = pokemon?.types ?: emptyList()
 //                        Text("Type: ${gen1TypeNames.joinToString(" / ") { it.replaceFirstChar { c -> c.uppercase() } }}")
-                       Row(
-                           verticalAlignment = Alignment.CenterVertically,
-                           horizontalArrangement = Arrangement.spacedBy(6.dp)
-                       ){
-                           Text("Type:")
-                           gen1TypeNames.forEach { type ->
-                               TypeBadge(type)
-                           }
-                       }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Type:")
+                            gen1TypeNames.forEach { type ->
+                                TypeBadge(type)
+                            }
+                        }
                         Text("Height: ${feet}'$inches\"")
                         Text("Weight: $pounds lbs")
                     }
