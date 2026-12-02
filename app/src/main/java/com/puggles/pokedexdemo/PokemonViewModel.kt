@@ -24,6 +24,11 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     private val _pokemonList = MutableStateFlow<List<Pokemon>>(emptyList())
     val pokemonList: StateFlow<List<Pokemon>> = _pokemonList.asStateFlow()
 
+    // set to true when there's nothing saved to show for Pokemon list
+    // or upon first time loading the Pokedex without internet
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     private val preferences = CaughtPreferences(application)
     private val listCache = PokemonListCache(application)
 
@@ -127,6 +132,8 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     // load each Pokemon from the game selected
     private fun loadPokemon() {
         viewModelScope.launch {
+            // clear old failure of loading Pokedex/show spinner to the user
+            _loadFailed.value = false
             val saved = listCache.load()
 
             if (saved.isNotEmpty()) {
@@ -161,8 +168,16 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
             } catch (e: Exception) {
                 e.printStackTrace()
+
+                if(_pokemonList.value.isEmpty()) {
+                    _loadFailed.value = true
+                }
             }
         }
+    }
+
+    fun retry() {
+        loadPokemon()
     }
 
     // update caught Pokemon with the list already there for use without internet

@@ -26,6 +26,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -58,6 +60,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 
 class MainActivity : ComponentActivity() {
@@ -109,6 +112,7 @@ fun PokemonListScreen(
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val currentVersion = viewModel.currentVersion.collectAsState().value
+    val loadFailed = viewModel.loadFailed.collectAsState().value
     var showMenu by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -202,25 +206,60 @@ fun PokemonListScreen(
                 }
             }
         }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            items(pokemonList) { pokemon ->
-                PokemonItem(
-                    pokemon = pokemon,
-                    version = currentVersion,
-                    onToggleCaught = { viewModel.toggleCaught(pokemon.id) },
-                    onClick = { onPokemonClick(pokemon.id) })
-
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
+        if (pokemonList.isEmpty() && loadFailed) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("No internet connection", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "Kanto Dex needs internet the first time to download the Pokédex. After that, it works offline.",
+                    textAlign = TextAlign.Center
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // calls retry() function in ViewModel to reload the Pokedex
+                Button(
+                    onClick = { viewModel.retry() }, colors = ButtonDefaults.buttonColors(
+                        containerColor = gameColor(currentVersion),
+                        contentColor = onGameColor(currentVersion)
+                    )
+                ) {
+                    Text("Retry")
+                }
+            }
+
+            // still loading (list empty, but hasn't failed) → spinner
+        } else if (pokemonList.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            // list is ready → your normal list (unchanged)
+        } else {
+            // ⬆️ END NEW
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                items(pokemonList) { pokemon ->
+                    PokemonItem(
+                        pokemon = pokemon,
+                        version = currentVersion,
+                        onToggleCaught = { viewModel.toggleCaught(pokemon.id) },
+                        onClick = { onPokemonClick(pokemon.id) })
+
+                    HorizontalDivider(
+                        thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
             }
         }
         if (showResetDialog) {
@@ -328,7 +367,7 @@ fun TypeBadge(type: String) {
 }
 
 // colors for each Pokemon type badge
-fun typeColor (type: String): Color = when (type) {
+fun typeColor(type: String): Color = when (type) {
     "normal" -> Color(0xFFA8A878)
     "fire" -> Color(0xFFF08030)
     "water" -> Color(0xFF6890F0)
