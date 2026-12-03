@@ -43,7 +43,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
         .addConverterFactory(GsonConverterFactory.create()).build().create(PokemonApi::class.java)
 
     // types of pokemon for gen 1
-    private val gen1Types = listOf(
+    val gen1Types = listOf(
         "normal", "fire", "water", "electric", "grass", "ice",
         "fighting", "poison", "ground", "flying", "psychic",
         "bug", "rock", "ghost", "dragon",
@@ -106,7 +106,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
             try {
                 for (id in 1..151) {
                     // skip download if details already saved
-                    if(detailCache.load(id) != null ) continue
+                    if (detailCache.load(id) != null) continue
                     val detail = api.getPokemonDetail(id)
                     val species = api.getPokemonSpecies(id)
                     val text = species.flavorTextEntries ?: emptyList()
@@ -169,7 +169,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
             } catch (e: Exception) {
                 e.printStackTrace()
 
-                if(_pokemonList.value.isEmpty()) {
+                if (_pokemonList.value.isEmpty()) {
                     _loadFailed.value = true
                 }
             }

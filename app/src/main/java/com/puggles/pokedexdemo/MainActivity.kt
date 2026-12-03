@@ -14,7 +14,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +25,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -56,6 +57,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -116,18 +119,25 @@ fun PokemonListScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val currentVersion = viewModel.currentVersion.collectAsState().value
     val loadFailed = viewModel.loadFailed.collectAsState().value
-    // remember what a user typed and keeps the Pokemon open when they return
+    // keeps search for what a user typed after opening Pokemon and returning
     var searchText by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    // all the picked types; empty = no type filter
+    var pickedTypes by rememberSaveable { mutableStateOf(listOf<String>()) }
     // only Pokemon shown that match the search
     val query = searchText.trim()
     // match a Pokemon in search with name, id/number, or type(s), ignoring case
     val filteredList = pokemonList.filter { pokemon ->
-        query.isEmpty() ||
+        val matchesSearch = query.isEmpty() ||
                 pokemon.name.contains(query, ignoreCase = true) ||
                 pokemon.id.toString() == query.trimStart('0') ||
-                pokemon.types.any{ it.equals(query, ignoreCase = true)}
+                pokemon.types.any { it.equals(query, ignoreCase = true )}
+        // no type picked, everything matches
+        // otherwise, it must have at least one of the picked types
+        val matchesType = pickedTypes.isEmpty() || pokemon.types.any { it in pickedTypes }
+        // must match the search and the type
+        matchesSearch && matchesType
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -242,6 +252,50 @@ fun PokemonListScreen(
             shape = RoundedCornerShape(50)
         )
 
+        // row of type badges that a user can swipe through
+        // can tap and un-tap a filter to select and clear it
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ){
+            if (pickedTypes.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {pickedTypes = emptyList() }
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Clear,
+                            contentDescription = "Clear types",
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text("CLEAR", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            viewModel.gen1Types.forEach { type ->
+                val isPicked = type in pickedTypes
+                Box(
+                    modifier = Modifier
+                        // when a type is chosen, fade others out
+                        .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                        .clip(RoundedCornerShape(50))
+                        // add type or remove it if it's already picked
+                        .clickable {
+                            pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
+                        }
+                ) {
+                    TypeBadge(type)
+                }
+            }
+        }
+
         if (pokemonList.isEmpty() && loadFailed) {
             Column(
                 modifier = Modifier
@@ -269,15 +323,13 @@ fun PokemonListScreen(
                 }
             }
 
-            // still loading (list empty, but hasn't failed) → spinner
+            // still loading (list empty, but hasn't failed)
         } else if (pokemonList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
 
-            // list is ready → your normal list (unchanged)
         } else {
-            // ⬆️ END NEW
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
