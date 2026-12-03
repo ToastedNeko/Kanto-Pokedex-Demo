@@ -194,6 +194,7 @@ fun PokemonListScreen(
                 Button(
                     onClick = { viewModel.setVersion(version) },
                     modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (version == currentVersion) gameColor(version)
                         else MaterialTheme.colorScheme.surfaceVariant,
@@ -202,7 +203,7 @@ fun PokemonListScreen(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
-                    Text(version.name)
+                    Text(version.name, maxLines = 1, softWrap = false)
                 }
             }
         }
