@@ -129,10 +129,15 @@ fun PokemonListScreen(
     val query = searchText.trim()
     // match a Pokemon in search with name, id/number, or type(s), ignoring case
     val filteredList = pokemonList.filter { pokemon ->
-        val matchesSearch = query.isEmpty() ||
-                pokemon.name.contains(query, ignoreCase = true) ||
-                pokemon.id.toString() == query.trimStart('0') ||
-                pokemon.types.any { it.equals(query, ignoreCase = true )}
+        val matchesSearch = query.isEmpty() || pokemon.name.contains(
+            query,
+            ignoreCase = true
+        ) || pokemon.id.toString() == query.trimStart('0') || pokemon.types.any {
+            it.equals(
+                query,
+                ignoreCase = true
+            )
+        }
         // no type picked, everything matches
         // otherwise, it must have at least one of the picked types
         val matchesType = pickedTypes.isEmpty() || pokemon.types.any { it in pickedTypes }
@@ -140,6 +145,15 @@ fun PokemonListScreen(
         matchesSearch && matchesType
     }
 
+    // narrow the badge row as a user types into the search bar
+    val matchingTypes = viewModel.gen1Types.filter { it.startsWith(query, ignoreCase = true) }
+    // if nothing typed or no matches, show all types
+    // else if the type matches, plus any other picked, can be un-picked
+    val visibleTypes = if (matchingTypes.isEmpty()) {
+        viewModel.gen1Types
+    } else {
+        viewModel.gen1Types.filter { it in matchingTypes || it in pickedTypes }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -239,7 +253,7 @@ fun PokemonListScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             placeholder = { Text("Search name, number or type") },
-            leadingIcon = {Icon(Icons.Default.Search, contentDescription = null)},
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             // show X when there is text to clear from the search bar
             trailingIcon = {
                 if (searchText.isNotEmpty()) {
@@ -260,15 +274,14 @@ fun PokemonListScreen(
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ){
+        ) {
             if (pickedTypes.isNotEmpty()) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable {pickedTypes = emptyList() }
+                        .clickable { pickedTypes = emptyList() }
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
+                        .padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Default.Clear,
@@ -279,7 +292,9 @@ fun PokemonListScreen(
                     }
                 }
             }
-            viewModel.gen1Types.forEach { type ->
+
+            // types only fit what is typed by a user
+            visibleTypes.forEach { type ->
                 val isPicked = type in pickedTypes
                 Box(
                     modifier = Modifier
@@ -289,8 +304,7 @@ fun PokemonListScreen(
                         // add type or remove it if it's already picked
                         .clickable {
                             pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
-                        }
-                ) {
+                        }) {
                     TypeBadge(type)
                 }
             }
