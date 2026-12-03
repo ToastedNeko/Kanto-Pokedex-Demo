@@ -26,7 +26,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,7 +35,9 @@ import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,8 +52,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -113,8 +116,19 @@ fun PokemonListScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val currentVersion = viewModel.currentVersion.collectAsState().value
     val loadFailed = viewModel.loadFailed.collectAsState().value
+    // remember what a user typed and keeps the Pokemon open when they return
+    var searchText by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    // only Pokemon shown that match the search
+    val query = searchText.trim()
+    // match a Pokemon in search with name, id/number, or type(s), ignoring case
+    val filteredList = pokemonList.filter { pokemon ->
+        query.isEmpty() ||
+                pokemon.name.contains(query, ignoreCase = true) ||
+                pokemon.id.toString() == query.trimStart('0') ||
+                pokemon.types.any{ it.equals(query, ignoreCase = true)}
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
@@ -207,6 +221,27 @@ fun PokemonListScreen(
                 }
             }
         }
+        // search box for a user's query
+        OutlinedTextField(
+            value = searchText,
+            onValueChange = { searchText = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            placeholder = { Text("Search name, number or type") },
+            leadingIcon = {Icon(Icons.Default.Search, contentDescription = null)},
+            // show X when there is text to clear from the search bar
+            trailingIcon = {
+                if (searchText.isNotEmpty()) {
+                    IconButton(onClick = { searchText = "" }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(50)
+        )
+
         if (pokemonList.isEmpty() && loadFailed) {
             Column(
                 modifier = Modifier
@@ -250,7 +285,7 @@ fun PokemonListScreen(
                 contentPadding = PaddingValues(16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                items(pokemonList) { pokemon ->
+                items(filteredList) { pokemon ->
                     PokemonItem(
                         pokemon = pokemon,
                         version = currentVersion,
