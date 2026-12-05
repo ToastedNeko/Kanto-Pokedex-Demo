@@ -76,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -311,12 +312,12 @@ fun PokemonListScreen(
                 Box(
                     modifier = Modifier
                         // when a type is chosen, fade others out
-                        .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                    .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
                         .clip(RoundedCornerShape(50))
                         // add type or remove it if it's already picked
-                        .clickable {
-                            pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
-                        }
+                    .clickable {
+                        pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
+                    }
                         .padding(vertical = 6.dp)) {
                     TypeBadge(type, picked = isPicked)
                 }
@@ -383,9 +384,7 @@ fun PokemonListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp
-                    ),
+                    contentPadding = PaddingValues(16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     items(filteredList) { pokemon ->
@@ -401,30 +400,26 @@ fun PokemonListScreen(
                     }
                 }
                 if (showBackToTop) {
-                    Box(
+                    Button(
+                        onClick = { scope.launch { listState.animateScrollToItem(0) } },
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .navigationBarsPadding()
-                            .padding(end = 16.dp, bottom = 16.dp)
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .clickable { scope.launch { listState.animateScrollToItem(0) } },
-                        contentAlignment = Alignment.Center
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp),
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = gameColor(currentVersion),
+                            contentColor = onGameColor(currentVersion)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .shadow(6.dp, CircleShape)
-                                .background(gameColor(currentVersion), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.KeyboardArrowUp,
-                                contentDescription = "Back to top",
-                                tint = onGameColor(currentVersion),
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
+                        Icon(
+                            Icons.Default.KeyboardArrowUp,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Back to top", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -459,11 +454,10 @@ fun PokemonListScreen(
 fun PokemonItem(
     pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 4.dp),
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }
+        .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         val placeholder = BitmapPainter(
@@ -506,8 +500,8 @@ fun PokeBallButton(
 ) {
     Image(
         bitmap = ImageBitmap.imageResource(
-            if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
-        ),
+        if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
+    ),
         contentDescription = if (isCaught) "Caught" else "Not caught",
         modifier = Modifier
             .clip(CircleShape)
