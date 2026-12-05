@@ -352,7 +352,27 @@ fun PokemonListScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
+        } else if(filteredList.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("No Pokémon found", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Try a different name, number or type.", textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(16.dp))
 
+                // clear the search and picked types
+                TextButton(onClick = {
+                    searchText = ""
+                    pickedTypes = emptyList()
+                }) {
+                    Text("Clear search")
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier
