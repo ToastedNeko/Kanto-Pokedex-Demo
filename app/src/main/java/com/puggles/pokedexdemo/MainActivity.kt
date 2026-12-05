@@ -133,7 +133,7 @@ fun PokemonListScreen(
             query,
             ignoreCase = true
         ) || pokemon.id.toString() == query.trimStart('0') || pokemon.types.any {
-            it.equals(
+            it.startsWith(
                 query,
                 ignoreCase = true
             )
@@ -305,7 +305,7 @@ fun PokemonListScreen(
                         .clickable {
                             pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
                         }) {
-                    TypeBadge(type)
+                    TypeBadge(type, picked = isPicked)
                 }
             }
         }
@@ -454,15 +454,14 @@ fun PokeBallButton(
 
 // labels for Pokemon types
 @Composable
-fun TypeBadge(type: String) {
+fun TypeBadge(type: String, picked: Boolean = false) {
 
     Text(
-        text = type.uppercase(),
+        text = if (picked) "✓ ${type.uppercase()}" else type.uppercase(),
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
         color = onTypeColor(type),
         modifier = Modifier
-
             .background(typeColor(type), RoundedCornerShape(50))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     )
