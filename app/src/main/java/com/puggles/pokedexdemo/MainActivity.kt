@@ -280,6 +280,7 @@ fun PokemonListScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { pickedTypes = emptyList() }
+                        .padding(vertical = 6.dp)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +305,9 @@ fun PokemonListScreen(
                         // add type or remove it if it's already picked
                         .clickable {
                             pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
-                        }) {
+                        }
+                        .padding(vertical = 6.dp)
+                ) {
                     TypeBadge(type, picked = isPicked)
                 }
             }
