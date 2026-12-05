@@ -27,6 +27,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
@@ -58,10 +60,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -124,6 +128,8 @@ fun PokemonListScreen(
     val currentVersion = viewModel.currentVersion.collectAsState().value
     val loadFailed = viewModel.loadFailed.collectAsState().value
     val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+    val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
     // keeps search for what a user typed after opening Pokemon and returning
     var searchText by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
@@ -135,12 +141,10 @@ fun PokemonListScreen(
     // match a Pokemon in search with name, id/number, or type(s), ignoring case
     val filteredList = pokemonList.filter { pokemon ->
         val matchesSearch = query.isEmpty() || pokemon.name.contains(
-            query,
-            ignoreCase = true
+            query, ignoreCase = true
         ) || pokemon.id.toString() == query.trimStart('0') || pokemon.types.any {
             it.startsWith(
-                query,
-                ignoreCase = true
+                query, ignoreCase = true
             )
         }
         // no type picked, everything matches
@@ -269,7 +273,7 @@ fun PokemonListScreen(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {focusManager.clearFocus()}),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             shape = RoundedCornerShape(50)
         )
 
@@ -313,8 +317,7 @@ fun PokemonListScreen(
                         .clickable {
                             pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
                         }
-                        .padding(vertical = 6.dp)
-                ) {
+                        .padding(vertical = 6.dp)) {
                     TypeBadge(type, picked = isPicked)
                 }
             }
@@ -352,7 +355,7 @@ fun PokemonListScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if(filteredList.isEmpty()) {
+        } else if (filteredList.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -374,23 +377,55 @@ fun PokemonListScreen(
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
-                items(filteredList) { pokemon ->
-                    PokemonItem(
-                        pokemon = pokemon,
-                        version = currentVersion,
-                        onToggleCaught = { viewModel.toggleCaught(pokemon.id) },
-                        onClick = { onPokemonClick(pokemon.id) })
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    items(filteredList) { pokemon ->
+                        PokemonItem(
+                            pokemon = pokemon,
+                            version = currentVersion,
+                            onToggleCaught = { viewModel.toggleCaught(pokemon.id) },
+                            onClick = { onPokemonClick(pokemon.id) })
 
-                    HorizontalDivider(
-                        thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
-                    )
+                        HorizontalDivider(
+                            thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                }
+                if (showBackToTop) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(end = 16.dp, bottom = 16.dp)
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .clickable { scope.launch { listState.animateScrollToItem(0) } },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .shadow(6.dp, CircleShape)
+                                .background(gameColor(currentVersion), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowUp,
+                                contentDescription = "Back to top",
+                                tint = onGameColor(currentVersion),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -424,10 +459,11 @@ fun PokemonListScreen(
 fun PokemonItem(
     pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
 ) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .clickable { onClick() }
-        .padding(vertical = 4.dp),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         val placeholder = BitmapPainter(
@@ -470,8 +506,8 @@ fun PokeBallButton(
 ) {
     Image(
         bitmap = ImageBitmap.imageResource(
-        if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
-    ),
+            if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
+        ),
         contentDescription = if (isCaught) "Caught" else "Not caught",
         modifier = Modifier
             .clip(CircleShape)
