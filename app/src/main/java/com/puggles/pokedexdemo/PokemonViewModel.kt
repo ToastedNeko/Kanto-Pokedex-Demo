@@ -10,6 +10,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import coil.imageLoader
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import kotlinx.coroutines.flow.first
 
@@ -92,7 +93,11 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
         for (version in versions) {
             for (id in 1..151) {
-                val request = ImageRequest.Builder(context).data(spriteUrl(id, version)).build()
+                val request = ImageRequest.Builder(context)
+                    .data(spriteUrl(id, version))
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .size(1)
+                    .build()
                 // allows downloads while not blocking app
                 imageLoader.enqueue(request)
             }

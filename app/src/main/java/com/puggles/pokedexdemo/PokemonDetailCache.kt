@@ -2,33 +2,34 @@ package com.puggles.pokedexdemo
 
 import android.content.Context
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 data class SavedDetail(
-    val detail: PokemonDetailResponse,
-    val flavorTextEntries: List<FlavorTextEntry>
+    val detail: PokemonDetailResponse, val flavorTextEntries: List<FlavorTextEntry>
 )
 
-class PokemonDetailCache(context: Context){
+class PokemonDetailCache(context: Context) {
     private val folder = context.filesDir
     private val gson = Gson()
 
     private fun fileFor(id: Int) = File(folder, "detail_$id.json")
 
-    fun save(id: Int, saved: SavedDetail) {
+    // faster performance opening; file work runs on background thread so the screen doesn't freeze
+    suspend fun save(id: Int, saved: SavedDetail) = withContext(Dispatchers.IO) {
         fileFor(id).writeText(gson.toJson(saved))
     }
 
     // if Pokemon was never saved, return null
-    fun load(id: Int): SavedDetail? {
+    suspend fun load(id: Int): SavedDetail? = withContext(Dispatchers.IO) {
         val file = fileFor(id)
-        if(!file.exists()) return null
+        if (!file.exists()) return@withContext null
 
-        return try {
+        try {
             gson.fromJson(file.readText(), SavedDetail::class.java)
         } catch (e: Exception) {
             null
         }
     }
-
 }
