@@ -1,5 +1,6 @@
 package com.puggles.pokedexdemo
 
+import android.R.attr.onClick
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -60,6 +61,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.derivedStateOf
@@ -136,6 +142,8 @@ fun PokemonListScreen(
     val listState = rememberLazyListState()
     val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
     val caughtCount = pokemonList.count { it.isCaught }
+    // controls message bar at bottom to show Pokemon marked caught and UNDO option
+    val snackbarHostState = remember { SnackbarHostState() }
     var showFilters by remember { mutableStateOf(true) }
     // scrolling hides the filters, scrolling up shows
     val filterScrollWatcher = remember {
@@ -438,7 +446,29 @@ fun PokemonListScreen(
                         PokemonItem(
                             pokemon = pokemon,
                             version = currentVersion,
-                            onToggleCaught = { viewModel.toggleCaught(pokemon.id) },
+                            // mark a Pokemon caught, then show "UNDO" to "uncatch" the Pokemon
+                            onToggleCaught = {
+                                // remember what Pokemon caught state was before tapped
+                                // for message displayed
+                                val wasCaught = pokemon.isCaught
+                                viewModel.toggleCaught(pokemon.id)
+
+                                scope.launch {
+                                    // if a message is showing, replace the message
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = if (wasCaught) "${pokemon.name} unmarked"
+                                        else "${pokemon.name} marked caught",
+                                        actionLabel = "UNDO",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    // UNDO tapped to flip back Pokemon caught
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.toggleCaught(pokemon.id)
+                                    }
+                                }
+                            },
                             onClick = { onPokemonClick(pokemon.id) })
 
                         HorizontalDivider(
@@ -472,6 +502,12 @@ fun PokemonListScreen(
                         Text("Back to top", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                )
             }
         }
         if (showResetDialog) {
