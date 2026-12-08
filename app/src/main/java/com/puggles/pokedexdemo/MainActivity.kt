@@ -23,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,12 +71,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 class MainActivity : ComponentActivity() {
 
@@ -131,6 +136,19 @@ fun PokemonListScreen(
     val listState = rememberLazyListState()
     val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
     val caughtCount = pokemonList.count { it.isCaught }
+    var showFilters by remember { mutableStateOf(true) }
+    // scrolling hides the filters, scrolling up shows
+    val filterScrollWatcher = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // negative y moves down list; positive y is moves up list
+                // 5f ignores tiny wiggles
+                if (available.y < -5f) showFilters = false
+                if (available.y > 5f) showFilters = true
+                return Offset.Zero
+            }
+        }
+    }
     // keeps search for what a user typed after opening Pokemon and returning
     var searchText by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
@@ -254,94 +272,99 @@ fun PokemonListScreen(
             })
         HorizontalDivider(thickness = 1.dp, color = Color.Black)
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp, 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            GameVersion.entries.forEach { version ->
-                Button(
-                    onClick = { viewModel.setVersion(version) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (version == currentVersion) gameColor(version)
-                        else MaterialTheme.colorScheme.surfaceVariant,
-
-                        contentColor = if (version == currentVersion) onGameColor(version)
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        AnimatedVisibility(visible = showFilters) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp, 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(version.name, maxLines = 1, softWrap = false)
-                }
-            }
-        }
-        // search box for a user's query
-        OutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            placeholder = { Text("Search name, number or type") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            // show X when there is text to clear from the search bar
-            trailingIcon = {
-                if (searchText.isNotEmpty()) {
-                    IconButton(onClick = { searchText = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
-                    }
-                }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-            shape = RoundedCornerShape(50)
-        )
+                    GameVersion.entries.forEach { version ->
+                        Button(
+                            onClick = { viewModel.setVersion(version) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (version == currentVersion) gameColor(version)
+                                else MaterialTheme.colorScheme.surfaceVariant,
 
-        // row of type badges that a user can swipe through
-        // can tap and un-tap a filter to select and clear it
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (pickedTypes.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { pickedTypes = emptyList() }
-                        .padding(vertical = 6.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Clear,
-                            contentDescription = "Clear types",
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text("CLEAR", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            // types only fit what is typed by a user
-            visibleTypes.forEach { type ->
-                val isPicked = type in pickedTypes
-                Box(
-                    modifier = Modifier
-                        // when a type is chosen, fade others out
-                        .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
-                        .clip(RoundedCornerShape(50))
-                        // add type or remove it if it's already picked
-                        .clickable {
-                            pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
+                                contentColor = if (version == currentVersion) onGameColor(version)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            Text(version.name, maxLines = 1, softWrap = false)
                         }
-                        .padding(vertical = 6.dp)) {
-                    TypeBadge(type, picked = isPicked)
+                    }
+                }
+                // search box for a user's query
+                OutlinedTextField(
+                    value = searchText,
+                    onValueChange = { searchText = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    placeholder = { Text("Search name, number or type") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    // show X when there is text to clear from the search bar
+                    trailingIcon = {
+                        if (searchText.isNotEmpty()) {
+                            IconButton(onClick = { searchText = "" }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    shape = RoundedCornerShape(50)
+                )
+
+                // row of type badges that a user can swipe through
+                // can tap and un-tap a filter to select and clear it
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (pickedTypes.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { pickedTypes = emptyList() }
+                                .padding(vertical = 6.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.Clear,
+                                    contentDescription = "Clear types",
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text("CLEAR", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    // types only fit what is typed by a user
+                    visibleTypes.forEach { type ->
+                        val isPicked = type in pickedTypes
+                        Box(
+                            modifier = Modifier
+                                // when a type is chosen, fade others out
+                            .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                                .clip(RoundedCornerShape(50))
+                                // add type or remove it if it's already picked
+                            .clickable {
+                                pickedTypes =
+                                    if (isPicked) pickedTypes - type else pickedTypes + type
+                            }
+                                .padding(vertical = 6.dp)) {
+                            TypeBadge(type, picked = isPicked)
+                        }
+                    }
                 }
             }
         }
@@ -406,6 +429,7 @@ fun PokemonListScreen(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .nestedScroll(filterScrollWatcher)
                         .navigationBarsPadding(),
                     contentPadding = PaddingValues(16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -424,7 +448,10 @@ fun PokemonListScreen(
                 }
                 if (showBackToTop) {
                     Button(
-                        onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                        onClick = {
+                            showFilters = true
+                            scope.launch { listState.animateScrollToItem(0) }
+                        },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = 8.dp),
@@ -477,11 +504,10 @@ fun PokemonListScreen(
 fun PokemonItem(
     pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 4.dp),
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }
+        .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         val placeholder = BitmapPainter(
@@ -524,8 +550,8 @@ fun PokeBallButton(
 ) {
     Image(
         bitmap = ImageBitmap.imageResource(
-            if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
-        ),
+        if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
+    ),
         contentDescription = if (isCaught) "Caught" else "Not caught",
         modifier = Modifier
             .clip(CircleShape)
