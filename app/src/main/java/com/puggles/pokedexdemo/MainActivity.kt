@@ -215,7 +215,7 @@ fun PokemonListScreen(
                     modifier = Modifier
                         .padding(end = 4.dp)
                         .background(Color.White, RoundedCornerShape(50))
-                        .border(2.dp, Color.Black, RoundedCornerShape(50))
+                        .border(1.dp, Color.Black, RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -252,7 +252,7 @@ fun PokemonListScreen(
                     })
                 }
             })
-        HorizontalDivider(thickness = 3.dp, color = Color.Black)
+        HorizontalDivider(thickness = 1.dp, color = Color.Black)
 
         Row(
             modifier = Modifier
@@ -345,7 +345,7 @@ fun PokemonListScreen(
                 }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = Color.Black)
+//        HorizontalDivider(thickness = 1.dp, color = Color.Black)
 
         if (pokemonList.isEmpty() && loadFailed) {
             Column(
