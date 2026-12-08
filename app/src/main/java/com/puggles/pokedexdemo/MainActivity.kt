@@ -25,6 +25,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -129,6 +130,7 @@ fun PokemonListScreen(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
+    val caughtCount = pokemonList.count { it.isCaught }
     // keeps search for what a user typed after opening Pokemon and returning
     var searchText by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
@@ -209,6 +211,28 @@ fun PokemonListScreen(
             ),
 
             actions = {
+                Row(
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .background(Color.White, RoundedCornerShape(50))
+                        .border(2.dp, Color.Black, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pokeball),
+                        contentDescription = "Caught",
+                        modifier = Modifier.size(18.dp),
+                        filterQuality = FilterQuality.None
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "$caughtCount/${pokemonList.size}",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
                 IconButton(onClick = { showMenu = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Menu")
                 }
@@ -310,17 +334,18 @@ fun PokemonListScreen(
                 Box(
                     modifier = Modifier
                         // when a type is chosen, fade others out
-                    .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                        .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
                         .clip(RoundedCornerShape(50))
                         // add type or remove it if it's already picked
-                    .clickable {
-                        pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
-                    }
+                        .clickable {
+                            pickedTypes = if (isPicked) pickedTypes - type else pickedTypes + type
+                        }
                         .padding(vertical = 6.dp)) {
                     TypeBadge(type, picked = isPicked)
                 }
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = Color.Black)
 
         if (pokemonList.isEmpty() && loadFailed) {
             Column(
@@ -452,10 +477,11 @@ fun PokemonListScreen(
 fun PokemonItem(
     pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
 ) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .clickable { onClick() }
-        .padding(vertical = 4.dp),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         val placeholder = BitmapPainter(
@@ -498,8 +524,8 @@ fun PokeBallButton(
 ) {
     Image(
         bitmap = ImageBitmap.imageResource(
-        if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
-    ),
+            if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
+        ),
         contentDescription = if (isCaught) "Caught" else "Not caught",
         modifier = Modifier
             .clip(CircleShape)
