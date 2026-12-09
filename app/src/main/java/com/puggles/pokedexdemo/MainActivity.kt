@@ -1,6 +1,5 @@
 package com.puggles.pokedexdemo
 
-import android.R.attr.onClick
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +28,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,13 +62,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -90,7 +90,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.core.view.HapticFeedbackConstantsCompat
 
 class MainActivity : ComponentActivity() {
 
@@ -449,8 +448,7 @@ fun PokemonListScreen(
                 ) {
                     items(filteredList) { pokemon ->
                         PokemonItem(
-                            pokemon = pokemon,
-                            version = currentVersion,
+                            pokemon = pokemon, version = currentVersion,
                             // mark a Pokemon caught, then show "UNDO" to "uncatch" the Pokemon
                             onToggleCaught = {
                                 // remember what Pokemon caught state was before tapped
@@ -474,8 +472,7 @@ fun PokemonListScreen(
                                         viewModel.toggleCaught(pokemon.id)
                                     }
                                 }
-                            },
-                            onClick = { onPokemonClick(pokemon.id) })
+                            }, onClick = { onPokemonClick(pokemon.id) })
 
                         HorizontalDivider(
                             thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
@@ -483,29 +480,49 @@ fun PokemonListScreen(
                     }
                 }
                 if (showBackToTop) {
-                    Button(
-                        onClick = {
-                            showFilters = true
-                            scope.launch { listState.animateScrollToItem(0) }
-                        },
+                    val backToTopPress = remember { MutableInteractionSource() }
+                    val goToTop: () -> Unit = {
+                        showFilters = true
+                        scope.launch { listState.animateScrollToItem(0) }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth(0.5f)
+                            .height(64.dp)
+//                            .background(Color.Red.copy(alpha = 0.25f))
+                            .clickable(interactionSource = backToTopPress, indication = null) { goToTop() }
+                    )
+
+                    // invisible safe zone around the button
+                    // catches taps so the list behind can't be tapped
+                    Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = 8.dp),
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = gameColor(currentVersion),
-                            contentColor = onGameColor(currentVersion)
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+//                            .background(Color.Red.copy(alpha = 0.25f))
+                            .clickable(interactionSource = backToTopPress, indication = null) { goToTop() }
+                            .padding(horizontal = 24.dp, vertical = 8.dp)
                     ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowUp,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Back to top", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Button(
+                            onClick = goToTop,
+                            interactionSource = backToTopPress,
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = gameColor(currentVersion),
+                                contentColor = onGameColor(currentVersion)
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Back to top", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
                 SnackbarHost(
@@ -581,36 +598,44 @@ fun PokemonItem(
         }
 
         PokeBallButton(
-            isCaught = pokemon.isCaught, onClick = onToggleCaught, size = 32.dp, tapPadding = 20.dp, extraStartPadding = 16.dp,
+            isCaught = pokemon.isCaught,
+            onClick = onToggleCaught,
+            size = 32.dp,
+            tapPadding = 20.dp,
+            extraStartPadding = 16.dp,
         )
     }
 }
 
 @Composable
 fun PokeBallButton(
-    isCaught: Boolean, onClick: () -> Unit, size: Dp = 40.dp, tapPadding: Dp = 8.dp, extraStartPadding: Dp = 0.dp
+    isCaught: Boolean,
+    onClick: () -> Unit,
+    size: Dp = 40.dp,
+    tapPadding: Dp = 8.dp,
+    extraStartPadding: Dp = 0.dp
 ) {
     val pressState = remember { MutableInteractionSource() }
 
+    // outer Box = the whole tap area (including the extra left space), with no highlight of its own
     Box(
         modifier = Modifier
-            .clickable(interactionSource = pressState, indication = null) {
-                onClick()
-            }
+            .clickable(interactionSource = pressState, indication = null) { onClick() }
             .padding(start = extraStartPadding)
-    )
-    Image(
-        bitmap = ImageBitmap.imageResource(
-        if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
-    ),
-        contentDescription = if (isCaught) "Caught" else "Not caught",
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable { onClick() }
-            .padding(tapPadding)
-            .size(size),
-
-        filterQuality = FilterQuality.None)
+    ) {
+        Image(
+            bitmap = ImageBitmap.imageResource(
+                if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray
+            ),
+            contentDescription = if (isCaught) "Caught" else "Not caught",
+            modifier = Modifier
+                .clip(CircleShape)
+                .indication(pressState, ripple())
+                .padding(tapPadding)
+                .size(size),
+            filterQuality = FilterQuality.None
+        )
+    }
 }
 
 // labels for Pokemon types
