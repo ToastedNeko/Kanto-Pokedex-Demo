@@ -54,7 +54,9 @@ class CaughtPreferences(private val context: Context) {
         }"
     }
 
-    suspend fun importAll(data: String) {
+    // return true if at least one game was found in the file (red, blue, or yellow)
+    suspend fun importAll(data: String): Boolean {
+        var versionsFound = 0
         // split the exported string into three version pieces
         // ie "red:1,2,3|..." becomes -> "red:1,2,3",...
         val parts = data.split("|")
@@ -78,7 +80,12 @@ class CaughtPreferences(private val context: Context) {
                 context.dataStore.edit { prefs ->
                     prefs[keyFor(version)] = ids.map { it.toString() }.toSet()
                 }
+                // backup found has at least one game in it
+                versionsFound++
             }
         }
+
+        // a real game backup has at least one game in it
+        return versionsFound > 0
     }
 }

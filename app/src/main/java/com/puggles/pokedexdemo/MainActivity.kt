@@ -1,5 +1,6 @@
 package com.puggles.pokedexdemo
 
+import android.R.id.message
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -221,10 +222,14 @@ fun PokemonListScreen(
                     val text = BufferedReader(InputStreamReader(stream)).use { reader ->
                         reader.readText()
                     }
-                    viewModel.importAllCaught(text)
-                    android.widget.Toast.makeText(
-                        context, "Imported all versions", android.widget.Toast.LENGTH_SHORT
-                    ).show()
+                    viewModel.importAllCaught(text) { worked ->
+                        val message = if (worked) "Imported all versions"
+                        else "That file isn't a Kanto Dex backup"
+
+                        android.widget.Toast.makeText(
+                            context, message, android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
         }
@@ -492,8 +497,9 @@ fun PokemonListScreen(
                             .fillMaxWidth(0.5f)
                             .height(64.dp)
 //                            .background(Color.Red.copy(alpha = 0.25f))
-                            .clickable(interactionSource = backToTopPress, indication = null) { goToTop() }
-                    )
+                            .clickable(
+                                interactionSource = backToTopPress, indication = null
+                            ) { goToTop() })
 
                     // invisible safe zone around the button
                     // catches taps so the list behind can't be tapped
@@ -501,9 +507,10 @@ fun PokemonListScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
 //                            .background(Color.Red.copy(alpha = 0.25f))
-                            .clickable(interactionSource = backToTopPress, indication = null) { goToTop() }
-                            .padding(horizontal = 24.dp, vertical = 8.dp)
-                    ) {
+                        .clickable(
+                            interactionSource = backToTopPress, indication = null
+                        ) { goToTop() }
+                            .padding(horizontal = 24.dp, vertical = 8.dp)) {
                         Button(
                             onClick = goToTop,
                             interactionSource = backToTopPress,
@@ -620,9 +627,10 @@ fun PokeBallButton(
     // outer Box = the whole tap area (including the extra left space), with no highlight of its own
     Box(
         modifier = Modifier
-            .clickable(interactionSource = pressState, indication = null) { onClick() }
-            .padding(start = extraStartPadding)
-    ) {
+            .clickable(
+                interactionSource = pressState, indication = null
+            ) { onClick() }
+            .padding(start = extraStartPadding)) {
         Image(
             bitmap = ImageBitmap.imageResource(
                 if (isCaught) R.drawable.pokeball else R.drawable.pokeball_gray

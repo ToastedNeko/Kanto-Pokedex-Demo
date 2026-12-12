@@ -1,5 +1,6 @@
 package com.puggles.pokedexdemo
 
+import android.R.attr.data
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -225,10 +226,12 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun importAllCaught(data: String) {
+    // onDone tells the screen if the import for backup worked or wrong file (true or false)
+    fun importAllCaught(data: String, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            preferences.importAll(data)
+            val worked = preferences.importAll(data)
             refreshCaught()
+            onDone(worked)
         }
     }
 
