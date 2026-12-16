@@ -1,6 +1,5 @@
 package com.puggles.pokedexdemo
 
-import android.R.attr.data
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,7 +105,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // download all Pokemon details in the background to use offline
-    // will skip Pokemon already saved after first run
+    // skips Pokemon already saved with the species title
     private fun prefetchDetails() {
         viewModelScope.launch {
             try {
@@ -118,8 +117,9 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                     val detail = api.getPokemonDetail(id)
                     val species = api.getPokemonSpecies(id)
                     val text = species.flavorTextEntries ?: emptyList()
+                    val genus = species.genera?.firstOrNull {it.language?.name == "en" }?.genus
 
-                    detailCache.save(id, SavedDetail(detail, text))
+                    detailCache.save(id, SavedDetail(detail, text, genus))
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
