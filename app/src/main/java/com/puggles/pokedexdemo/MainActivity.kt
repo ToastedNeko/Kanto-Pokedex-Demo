@@ -1,6 +1,5 @@
 package com.puggles.pokedexdemo
 
-import android.R.id.message
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +31,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,9 +90,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.lazy.grid.items
 
 class MainActivity : ComponentActivity() {
 
@@ -144,11 +149,29 @@ fun PokemonListScreen(
     val loadFailed = viewModel.loadFailed.collectAsState().value
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
     val caughtCount = pokemonList.count { it.isCaught }
     // controls message bar at bottom to show Pokemon marked caught and UNDO option
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
+    val toggleWithUndo: (Pokemon) -> Unit = { pokemon ->
+        val wasCaught = pokemon.isCaught
+        viewModel.toggleCaught(pokemon.id)
+        haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
+
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = if (wasCaught) "${pokemon.name} unmarked" else "${pokemon.name} marked caught",
+                actionLabel = "UNDO",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.toggleCaught(pokemon.id)
+            }
+        }
+    }
     var showFilters by remember { mutableStateOf(true) }
     // scrolling hides the filters, scrolling up shows
     val filterScrollWatcher = remember {
@@ -168,6 +191,7 @@ fun PokemonListScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     // all the picked types; empty = no type filter
     var pickedTypes by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var listStyle by rememberSaveable { mutableStateOf(ListStyle.FULL) }
     // only Pokemon shown that match the search
     val query = searchText.trim()
     // match a Pokemon in search with name, id/number, or type(s), ignoring case
@@ -273,6 +297,28 @@ fun PokemonListScreen(
                 }
                 DropdownMenu(
                     expanded = showMenu, onDismissRequest = { showMenu = false }) {
+
+                    // view styles; ✓ marks the current one
+                    DropdownMenuItem(
+                        text = { Text(if (listStyle == ListStyle.FULL) "✓ List" else "List") },
+                        onClick = {
+                            showMenu = false
+                            listStyle = ListStyle.FULL
+                        })
+                    DropdownMenuItem(
+                        text = { Text(if (listStyle == ListStyle.COMPACT) "✓ Compact" else "Compact") },
+                        onClick = {
+                            showMenu = false
+                            listStyle = ListStyle.COMPACT
+                        })
+                    DropdownMenuItem(
+                        text = { Text(if (listStyle == ListStyle.GRID) "✓ Pokédex grid" else "Pokédex grid") },
+                        onClick = {
+                            showMenu = false
+                            listStyle = ListStyle.GRID
+                        })
+                    HorizontalDivider()
+
                     DropdownMenuItem(text = { Text("Export Caught") }, onClick = {
                         showMenu = false
                         exportLauncher.launch("pokedex_caught.txt")
@@ -371,13 +417,13 @@ fun PokemonListScreen(
                         Box(
                             modifier = Modifier
                                 // when a type is chosen, fade others out
-                            .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                                .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
                                 .clip(RoundedCornerShape(50))
                                 // add type or remove it if it's already picked
-                            .clickable {
-                                pickedTypes =
-                                    if (isPicked) pickedTypes - type else pickedTypes + type
-                            }
+                                .clickable {
+                                    pickedTypes =
+                                        if (isPicked) pickedTypes - type else pickedTypes + type
+                                }
                                 .padding(vertical = 6.dp)) {
                             TypeBadge(type, picked = isPicked)
                         }
@@ -442,46 +488,52 @@ fun PokemonListScreen(
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(filterScrollWatcher)
-                        .navigationBarsPadding(),
-                    contentPadding = PaddingValues(16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    items(filteredList) { pokemon ->
-                        PokemonItem(
-                            pokemon = pokemon, version = currentVersion,
-                            // mark a Pokemon caught, then show "UNDO" to "uncatch" the Pokemon
-                            onToggleCaught = {
-                                // remember what Pokemon caught state was before tapped
-                                // for message displayed
-                                val wasCaught = pokemon.isCaught
-                                viewModel.toggleCaught(pokemon.id)
-                                haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                // grid when "Pokédex grid" is picked
+                if (listStyle == ListStyle.GRID) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        state = gridState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(filterScrollWatcher)
+                            .navigationBarsPadding(),
+                        contentPadding = PaddingValues(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
 
-                                scope.launch {
-                                    // if a message is showing, replace the message
-                                    snackbarHostState.currentSnackbarData?.dismiss()
+                    ) {
+                        items(filteredList) { pokemon ->
+                            PokedexTile(
+                                pokemon = pokemon,
+                                version = currentVersion,
+                                onToggleCaught = { toggleWithUndo(pokemon) },
+                                onClick = { onPokemonClick(pokemon.id) })
+                        }
+                    }
 
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = if (wasCaught) "${pokemon.name} unmarked"
-                                        else "${pokemon.name} marked caught",
-                                        actionLabel = "UNDO",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    // UNDO tapped to flip back Pokemon caught
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        viewModel.toggleCaught(pokemon.id)
-                                    }
-                                }
-                            }, onClick = { onPokemonClick(pokemon.id) })
+                    // otherwise the list (List or Compact)
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(filterScrollWatcher)
+                            .navigationBarsPadding(),
+                        contentPadding = PaddingValues(16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        items(filteredList) { pokemon ->
+                            PokemonItem(
+                                pokemon = pokemon,
+                                version = currentVersion,
+                                style = listStyle,
+                                onToggleCaught = { toggleWithUndo(pokemon) },
+                                onClick = { onPokemonClick(pokemon.id) })
 
-                        HorizontalDivider(
-                            thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
-                        )
+                            HorizontalDivider(
+                                thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                        }
                     }
                 }
                 if (showBackToTop) {
@@ -507,9 +559,9 @@ fun PokemonListScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
 //                            .background(Color.Red.copy(alpha = 0.25f))
-                        .clickable(
-                            interactionSource = backToTopPress, indication = null
-                        ) { goToTop() }
+                            .clickable(
+                                interactionSource = backToTopPress, indication = null
+                            ) { goToTop() }
                             .padding(horizontal = 24.dp, vertical = 8.dp)) {
                         Button(
                             onClick = goToTop,
@@ -566,35 +618,50 @@ fun PokemonListScreen(
     }
 }
 
+// user has choice of layout for Pokédex list
+enum class ListStyle { FULL, COMPACT, GRID }
+
 @Composable
 fun PokemonItem(
-    pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
+    pokemon: Pokemon,
+    version: GameVersion,
+    onToggleCaught: () -> Unit,
+    onClick: () -> Unit,
+    style: ListStyle = ListStyle.FULL
 ) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .clickable { onClick() }
-        .padding(vertical = 4.dp),
+    // compact gen1 original list style
+    val isFull = style == ListStyle.FULL
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
-        val placeholder = BitmapPainter(
-            ImageBitmap.imageResource(R.drawable.placeholder_pokeball),
-            filterQuality = FilterQuality.None
-        )
 
-        coil.compose.AsyncImage(
-            model = spriteUrl(pokemon.id, version),
-            contentDescription = pokemon.name,
-            modifier = Modifier.size(64.dp),
-            filterQuality = FilterQuality.None,
-            placeholder = placeholder, // show placeholder while loading sprite
-            error = placeholder // show placeholder if not sprite loaded
-        )
+        // isFull shows sprite ONLY in the full list view for the Pokédex
+        if (isFull) {
+            val placeholder = BitmapPainter(
+                ImageBitmap.imageResource(R.drawable.placeholder_pokeball),
+                filterQuality = FilterQuality.None
+            )
+
+            coil.compose.AsyncImage(
+                model = spriteUrl(pokemon.id, version),
+                contentDescription = pokemon.name,
+                modifier = Modifier.size(64.dp),
+                filterQuality = FilterQuality.None,
+                placeholder = placeholder, // show placeholder while loading sprite
+                error = placeholder // show placeholder if not sprite loaded
+            )
+        }
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "#${pokemon.id.toString().padStart(3, '0')}  ${pokemon.name}",
-                fontSize = 18.sp
+                fontSize = if (isFull) 18.sp else 16.sp
             )
-            if (pokemon.types.isNotEmpty()) {
+            if (isFull && pokemon.types.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     pokemon.types.forEach { type ->
@@ -604,13 +671,79 @@ fun PokemonItem(
             }
         }
 
-        PokeBallButton(
-            isCaught = pokemon.isCaught,
-            onClick = onToggleCaught,
-            size = 32.dp,
-            tapPadding = 20.dp,
-            extraStartPadding = 16.dp,
-        )
+        // gen1 style list in compact; uncaught Pokeball is faint and still tappable
+        Box(modifier = Modifier.alpha(if (!isFull && !pokemon.isCaught) 0.25f else 1f)) {
+            PokeBallButton(
+                isCaught = pokemon.isCaught,
+                onClick = onToggleCaught,
+                size = if (isFull) 32.dp else 24.dp,
+                tapPadding = if (isFull) 20.dp else 12.dp,
+                extraStartPadding = 16.dp,
+            )
+        }
+    }
+}
+
+// one tile in the Pokedex grid
+// caught is full color; not caught is faded
+@Composable
+fun PokedexTile(
+    pokemon: Pokemon,
+    version: GameVersion,
+    onToggleCaught: () -> Unit,
+    onClick: () -> Unit
+) {
+//    val silhouetteColor = MaterialTheme.colorScheme.onSurface
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(6.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val placeholder = BitmapPainter(
+                ImageBitmap.imageResource(R.drawable.placeholder_pokeball),
+                filterQuality = FilterQuality.None
+            )
+
+            coil.compose.AsyncImage(
+                model = spriteUrl(pokemon.id, version),
+                contentDescription = pokemon.name,
+                modifier = Modifier
+                    .size(128.dp)
+                    .alpha(if(pokemon.isCaught) 1f else 0.3f),
+                filterQuality = FilterQuality.None,
+                placeholder = placeholder,
+                error = placeholder
+
+            )
+            Text(
+                "#${pokemon.id.toString().padStart(3, '0')}",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                pokemon.name,
+                fontSize = 16.sp,
+                // long names get "..." instead of wrapping
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            PokeBallButton(
+                isCaught = pokemon.isCaught,
+                onClick = onToggleCaught,
+                size = 24.dp,
+                tapPadding = 10.dp
+            )
+        }
     }
 }
 

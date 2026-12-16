@@ -1,6 +1,6 @@
 /*
-* Calls PokeApi to get details for each Pokemon
-* when a Pokemon is selected in the app
+* Calls PokeApi to get details for each Pokemon when a Pokemon is selected in the app
+*
 * */
 
 package com.puggles.pokedexdemo
@@ -42,7 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -176,53 +176,36 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
 
-                    // name box
-                    DexBox {
-                        Text(
-                            text = p.name.uppercase(),
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    // sprite box
-                    coil.compose.AsyncImage(
-                        model = spriteUrl(p.id, currentVersion),
-                        contentDescription = p.name,
-                        modifier = Modifier
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(2.dp, Color.Black, RoundedCornerShape(4.dp))
-                            .padding(4.dp)
-                            .size(160.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .graphicsLayer(scaleX = 1.3f, scaleY = 1.3f),
-
-                        filterQuality = FilterQuality.None
-                    )
-
                     val totalInches = (p.height * 3.93701).toInt()
                     val feet = totalInches / 12
                     val inches = totalInches % 12
                     val pounds = kotlin.math.round(p.weight * 0.220462).toInt()
 
-                    // info box
+                    // 1 card similar to gen 1 Pokedex
                     DexBox {
-                        Text("Number: #${p.id.toString().padStart(3, '0')}")
-                        val gen1TypeNames = pokemon?.types ?: emptyList()
-//                        Text("Type: ${gen1TypeNames.joinToString(" / ") { it.replaceFirstChar { c -> c.uppercase() } }}")
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text("Type:")
-                            gen1TypeNames.forEach { type ->
-                                TypeBadge(type)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                coil.compose.AsyncImage(
+                                    model = spriteUrl(p.id, currentVersion),
+                                    contentDescription = p.name,
+                                    modifier = Modifier.size(120.dp),
+                                    filterQuality = FilterQuality.None
+                                )
+                                Text("No.${p.id.toString().padStart(3, '0')}")
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    p.name.uppercase(),
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
+                                Text("WT $pounds lb")
                             }
                         }
-                        Text("Height: ${feet}'$inches\"")
-                        Text("Weight: $pounds lbs")
                     }
 
                     // stats box
@@ -282,14 +265,15 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
     }
 }
 
+// dexbox appearance
 @Composable
 fun DexBox(content: @Composable ColumnScope.() -> Unit) {
     CompositionLocalProvider(LocalContentColor provides Color.Black) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White, RoundedCornerShape(6.dp))
-                .border(4.dp, Color.Black, RoundedCornerShape(6.dp))
+                .background(Color.White, RectangleShape)
+                .border(4.dp, Color.Black, RectangleShape)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             content = content
