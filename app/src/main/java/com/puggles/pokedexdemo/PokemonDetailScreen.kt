@@ -206,9 +206,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                genus?.let {
-                                    Text(it.removeSuffix(" Pokémon").uppercase())
-                                }
+                                Text(genus?.removeSuffix(" Pokémon")?.uppercase() ?: "")
                                 Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
                                 Text("WT $pounds lb")
                             }
