@@ -498,8 +498,8 @@ fun PokemonListScreen(
                             .nestedScroll(filterScrollWatcher)
                             .navigationBarsPadding(),
                         contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
 
                     ) {
                         items(filteredList) { pokemon ->
@@ -693,7 +693,6 @@ fun PokedexTile(
     onToggleCaught: () -> Unit,
     onClick: () -> Unit
 ) {
-//    val silhouetteColor = MaterialTheme.colorScheme.onSurface
 
     Box(
         modifier = Modifier
