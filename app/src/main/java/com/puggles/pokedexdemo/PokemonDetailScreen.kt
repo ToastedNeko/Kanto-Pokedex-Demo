@@ -56,6 +56,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
     // which re-runs the download for this Pokémon's details
     var retryCount by remember { mutableIntStateOf(0) }
     var flavorTextEntries by remember { mutableStateOf<List<FlavorTextEntry>>(emptyList()) }
+    var genus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(pokemonId, retryCount) {
@@ -64,6 +65,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
             if (saved != null) {
                 detail = saved.detail
                 flavorTextEntries = saved.flavorTextEntries
+                genus = saved.genus
                 isLoading = false
             }
 
@@ -75,11 +77,13 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                 val freshDetail = api.getPokemonDetail(pokemonId)
                 val species = api.getPokemonSpecies(pokemonId)
                 val freshText = species.flavorTextEntries ?: emptyList()
+                // pick English species title, ie "Seed Pokemon"
+                val freshGenus = species.genera?.firstOrNull { it.language?.name == "en" }?.genus
 
                 detail = freshDetail
                 flavorTextEntries = freshText
-
-                viewModel.detailCache.save(pokemonId, SavedDetail(freshDetail, freshText))
+                genus = freshGenus
+                viewModel.detailCache.save(pokemonId, SavedDetail(freshDetail, freshText, freshGenus))
 
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -202,6 +206,9 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold
                                 )
+                                genus?.let {
+                                    Text(it.removeSuffix(" Pokémon").uppercase())
+                                }
                                 Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
                                 Text("WT $pounds lb")
                             }

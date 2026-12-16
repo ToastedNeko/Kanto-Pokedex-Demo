@@ -30,7 +30,9 @@ data class PokemonDetailResponse(
 )
 
 data class PokemonSpeciesResponse(
-    @SerializedName("flavor_text_entries") val flavorTextEntries: List<FlavorTextEntry>? = emptyList()
+    @SerializedName("flavor_text_entries") val flavorTextEntries: List<FlavorTextEntry>? = emptyList(),
+    // species title list
+    val genera: List<Genus>? = emptyList()
 )
 
 data class TypeSlot(
@@ -55,6 +57,10 @@ data class FlavorTextEntry(
 
 data class FlavorLanguage(
     val name: String
+)
+
+data class Genus (
+    val genus: String?, val language: FlavorLanguage?
 )
 
 data class TypeResponse(

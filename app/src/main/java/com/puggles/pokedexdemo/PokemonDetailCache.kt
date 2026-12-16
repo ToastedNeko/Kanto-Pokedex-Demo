@@ -7,7 +7,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 data class SavedDetail(
-    val detail: PokemonDetailResponse, val flavorTextEntries: List<FlavorTextEntry>
+    val detail: PokemonDetailResponse,
+    val flavorTextEntries: List<FlavorTextEntry>,
+    val genus: String? = null
 )
 
 class PokemonDetailCache(context: Context) {
