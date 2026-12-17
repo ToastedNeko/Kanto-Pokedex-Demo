@@ -39,13 +39,16 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,7 +186,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     val totalInches = (p.height * 3.93701).toInt()
                     val feet = totalInches / 12
                     val inches = totalInches % 12
-                    val pounds = kotlin.math.round(p.weight * 0.220462).toInt()
+                    val pounds = String.format(Locale.US, "%.1f", p.weight * 0.220462)
 
                     // 1 card similar to gen 1 Pokedex
                     DexBox {
@@ -192,7 +195,10 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                 coil.compose.AsyncImage(
                                     model = spriteUrl(p.id, currentVersion),
                                     contentDescription = p.name,
-                                    modifier = Modifier.size(120.dp),
+                                    modifier = Modifier
+                                        .size(120.dp)
+                                        .clipToBounds()
+                                        .graphicsLayer(scaleX = 1.6f, scaleY = 1.6f),
                                     filterQuality = FilterQuality.None
                                 )
                                 Text("No.${p.id.toString().padStart(3, '0')}")
@@ -208,7 +214,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                 )
                                 Text(genus?.removeSuffix(" Pokémon")?.uppercase() ?: "")
                                 Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
-                                Text("WT $pounds lb")
+                                Text("WT ${pounds}lb")
                             }
                         }
                     }
