@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import java.nio.file.WatchEvent
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -217,6 +218,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                 Text("WT ${pounds}lb")
                             }
                         }
+                        DexRail()
                     }
 
                     // stats box
@@ -290,6 +292,40 @@ fun DexBox(content: @Composable ColumnScope.() -> Unit) {
             content = content
         )
     }
+}
+
+// black line with small white squares, like gen 1 Pokedex divider
+@Composable
+fun DexRail(squares: Int = 8) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .height(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // the black line across the middle
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(Color.Black)
+        )
+        Row (
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            repeat(squares) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(Color.White)
+                        .border(2.dp, Color.Black)
+                )
+            }
+        }
+    }
+
 }
 
 // add grid background for detail view of each Pokemon
