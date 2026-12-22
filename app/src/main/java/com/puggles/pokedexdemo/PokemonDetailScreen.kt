@@ -344,7 +344,7 @@ enum class DexTab { INFO, CRY, AREA, STATS }
 @Composable
 fun RowScope.DexMenuItem(label: String, picked: Boolean, onClick: () -> Unit ) {
     Text(
-        text = if (picked) "▶ $label" else " $label",
+        text = if (picked) "▶ $label" else "  $label",
         fontSize = 18.sp,
         modifier = Modifier
             .weight(1f)
