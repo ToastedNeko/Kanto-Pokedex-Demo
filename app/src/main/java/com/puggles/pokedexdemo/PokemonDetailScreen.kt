@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -62,6 +63,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
     var retryCount by remember { mutableIntStateOf(0) }
     var flavorTextEntries by remember { mutableStateOf<List<FlavorTextEntry>>(emptyList()) }
     var genus by remember { mutableStateOf<String?>(null) }
+    var selectedTab by remember { mutableStateOf(DexTab.INFO) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(pokemonId, retryCount) {
@@ -163,10 +165,10 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
             // scrolling content
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-//                    .gridBackground(gridColor)
+                    .weight(1f)
+                    .fillMaxWidth()
+//                   .gridBackground(gridColor)
                     .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -247,6 +249,22 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     }
                 }
             }
+            Box(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 28.dp, vertical = 12.dp)
+            ) {
+                DexBox {
+                    Row {
+                        DexMenuItem ("INFO", picked = selectedTab == DexTab.INFO) { selectedTab = DexTab.INFO }
+                        DexMenuItem("CRY", picked = selectedTab == DexTab.CRY) { selectedTab = DexTab.CRY }
+                    }
+                    Row {
+                        DexMenuItem("AREA", picked = selectedTab == DexTab.AREA) { selectedTab = DexTab.AREA }
+                        DexMenuItem("STATS", picked = selectedTab == DexTab.STATS) { selectedTab = DexTab.STATS }
+                    }
+                }
+            }
         }
 
     } else {
@@ -318,6 +336,21 @@ fun DexRail(squares: Int = 8) {
         }
     }
 
+}
+
+// options for detail screen's bottom menu
+enum class DexTab { INFO, CRY, AREA, STATS }
+
+@Composable
+fun RowScope.DexMenuItem(label: String, picked: Boolean, onClick: () -> Unit ) {
+    Text(
+        text = if (picked) "▶ $label" else " $label",
+        fontSize = 18.sp,
+        modifier = Modifier
+            .weight(1f)
+            .clickable { onClick() }
+            .padding(vertical = 6.dp)
+    )
 }
 
 // add grid background for detail view of each Pokemon
