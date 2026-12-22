@@ -188,6 +188,9 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     val feet = totalInches / 12
                     val inches = totalInches % 12
                     val pounds = String.format(Locale.US, "%.1f", p.weight * 0.220462)
+                    val flavorText =
+                        flavorTextEntries.firstOrNull() { it.language?.name == "en" }?.flavorText
+                            ?.replace("\n", " ")?.replace("\u000c "," ")
 
                     // 1 card similar to gen 1 Pokedex
                     DexBox {
@@ -221,6 +224,10 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                         DexRail()
                     }
 
+                    if(!flavorText.isNullOrBlank()) {
+                        Text(text = flavorText, fontSize = 16.sp)
+                    }
+
                     // stats box
                     DexBox {
                         Text(
@@ -237,18 +244,6 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                 Text(statLabel(stat.stat.name))
                                 Text("${stat.baseStat}")
                             }
-                        }
-                    }
-
-                    // description box
-                    val flavorText =
-                        flavorTextEntries.firstOrNull { it.language?.name == "en" }?.flavorText?.replace(
-                            "\n", " "
-                        )?.replace("\u000c", " ")
-
-                    if (!flavorText.isNullOrBlank()) {
-                        DexBox {
-                            Text(text = flavorText, fontSize = 16.sp)
                         }
                     }
                 }
@@ -294,7 +289,7 @@ fun DexBox(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-// black line with small white squares, like gen 1 Pokedex divider
+// black line with small white squares, like gen 1 Pokédex divider
 @Composable
 fun DexRail(squares: Int = 8) {
     Box(
@@ -304,7 +299,6 @@ fun DexRail(squares: Int = 8) {
             .height(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        // the black line across the middle
         Box(
             modifier = Modifier
                 .fillMaxWidth()
