@@ -321,24 +321,24 @@ fun DexRail(squares: Int = 8) {
 }
 
 // add grid background for detail view of each Pokemon
-fun Modifier.gridBackground(lineColor: Color, spacing: Dp = 24.dp): Modifier = this.drawBehind {
-
-    val step = spacing.toPx()
-
-    // vertical lines
-    var x = 0f
-    while (x < size.width) {
-        drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3f)
-        x += step
-    }
-
-    // horizontal lines
-    var y = 0f
-    while (y < size.height) {
-        drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
-        y += step
-    }
-}
+//fun Modifier.gridBackground(lineColor: Color, spacing: Dp = 24.dp): Modifier = this.drawBehind {
+//
+//    val step = spacing.toPx()
+//
+//    // vertical lines
+//    var x = 0f
+//    while (x < size.width) {
+//        drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3f)
+//        x += step
+//    }
+//
+//    // horizontal lines
+//    var y = 0f
+//    while (y < size.height) {
+//        drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
+//        y += step
+//    }
+//}
 
 // formatting for stats
 fun statLabel(apiName: String): String = if (apiName == "hp") {
