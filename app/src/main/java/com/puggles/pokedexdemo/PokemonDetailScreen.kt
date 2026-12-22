@@ -189,7 +189,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     val flavorText =
                         flavorTextEntries.firstOrNull() { it.language?.name == "en" }?.flavorText?.replace(
                             "\n", " "
-                        )?.replace("\u000c ", " ")
+                        )?.replace("\u000c", " ")
 
                     // 1 card similar to gen 1 Pokedex
                     DexBox {
