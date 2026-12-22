@@ -5,6 +5,7 @@
 
 package com.puggles.pokedexdemo
 
+import android.R.attr.navigationIcon
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.foundation.background
@@ -87,7 +88,9 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                 detail = freshDetail
                 flavorTextEntries = freshText
                 genus = freshGenus
-                viewModel.detailCache.save(pokemonId, SavedDetail(freshDetail, freshText, freshGenus))
+                viewModel.detailCache.save(
+                    pokemonId, SavedDetail(freshDetail, freshText, freshGenus)
+                )
 
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -104,69 +107,64 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
     } else if (detail != null) {
         val p = detail!!
         val currentVersion = viewModel.currentVersion.collectAsState().value
-        val gridColor =
-            if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.2f)
+//        val gridColor =
+//            if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.2f)
 
         // match the caught or not caught state of each pokemon
         val pokemon = viewModel.pokemonList.collectAsState().value.find { it.id == pokemonId }
 
-        Column(modifier = Modifier.fillMaxSize()) {
-
-            TopAppBar(
-                title = {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(gameColor(currentVersion))
+                // keeps the top row below the phone's status bar (clock, battery)
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) {
                     Text(
-                        "#${p.id.toString().padStart(3, '0')}", fontWeight = FontWeight.Bold
+                        "◀ BACK", color = onGameColor(currentVersion), fontWeight = FontWeight.Bold
                     )
-                },
+                }
 
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back"
-                        )
-                    }
-                },
+                Spacer(modifier = Modifier.weight(1f))
 
-                actions = {
-                    val isCaught = pokemon?.isCaught == true
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White)
-                            .clickable { viewModel.toggleCaught(pokemonId) }
-                            .padding(start = 14.dp, end = 6.dp)) {
-                        Text(
-                            if (isCaught) "Caught" else "Catch",
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black
-                        )
+                val isCaught = pokemon?.isCaught == true
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White)
+                        .clickable { viewModel.toggleCaught(pokemonId) }
+                        .padding(start = 14.dp, end = 6.dp)) {
+                    Text(
+                        if (isCaught) "Caught" else "Catch",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    PokeBallButton(
+                        isCaught = isCaught,
+                        onClick = { viewModel.toggleCaught((pokemonId)) },
+                        size = 24.dp,
+                        tapPadding = 4.dp
+                    )
+                }
+            }
 
-                        Spacer(modifier = Modifier.width(6.dp))
-                        PokeBallButton(
-                            isCaught = isCaught,
-                            onClick = { viewModel.toggleCaught(pokemonId) },
-                            size = 24.dp,
-                            tapPadding = 4.dp
-                        )
-                    }
-                },
-
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = gameColor(currentVersion),
-                    titleContentColor = onGameColor(currentVersion),
-                    navigationIconContentColor = onGameColor(currentVersion),
-                    actionIconContentColor = onGameColor(currentVersion)
-                )
-            )
             HorizontalDivider(thickness = 3.dp, color = Color.Black)
 
-            // scrolling content with the grid behind it
+            // scrolling content
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .gridBackground(gridColor)
+//                    .gridBackground(gridColor)
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(16.dp),
@@ -178,7 +176,7 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(gameColor(currentVersion), RoundedCornerShape(8.dp))
+//                        .background(gameColor(currentVersion), RoundedCornerShape(8.dp))
                         .padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -189,8 +187,9 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     val inches = totalInches % 12
                     val pounds = String.format(Locale.US, "%.1f", p.weight * 0.220462)
                     val flavorText =
-                        flavorTextEntries.firstOrNull() { it.language?.name == "en" }?.flavorText
-                            ?.replace("\n", " ")?.replace("\u000c "," ")
+                        flavorTextEntries.firstOrNull() { it.language?.name == "en" }?.flavorText?.replace(
+                            "\n", " "
+                        )?.replace("\u000c ", " ")
 
                     // 1 card similar to gen 1 Pokedex
                     DexBox {
@@ -222,10 +221,10 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                             }
                         }
                         DexRail()
-                    }
 
-                    if(!flavorText.isNullOrBlank()) {
-                        Text(text = flavorText, fontSize = 16.sp)
+                        if (!flavorText.isNullOrBlank()) {
+                            Text(text = flavorText, fontSize = 16.sp)
+                        }
                     }
 
                     // stats box
@@ -305,9 +304,8 @@ fun DexRail(squares: Int = 8) {
                 .height(3.dp)
                 .background(Color.Black)
         )
-        Row (
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        Row(
+            modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             repeat(squares) {
                 Box(
