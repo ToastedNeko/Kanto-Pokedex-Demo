@@ -110,7 +110,8 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                     // skip only if saved AND it already has the species title
                     // older saves without it get downloaded again once
                     val saved = detailCache.load(id)
-                    if (saved?.genus != null) continue
+                    val hasGameInfo = saved?.flavorTextEntries?.any { it.version != null } == true
+                    if (saved?.genus != null && hasGameInfo) continue
                     val detail = api.getPokemonDetail(id)
                     val species = api.getPokemonSpecies(id)
                     val text = species.flavorTextEntries ?: emptyList()
