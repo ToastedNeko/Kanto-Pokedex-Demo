@@ -109,8 +109,6 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
     } else if (detail != null) {
         val p = detail!!
         val currentVersion = viewModel.currentVersion.collectAsState().value
-//        val gridColor =
-//            if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.2f)
 
         // match the caught or not caught state of each pokemon
         val pokemon = viewModel.pokemonList.collectAsState().value.find { it.id == pokemonId }
@@ -165,9 +163,8 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
             // scrolling content
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
-//                   .gridBackground(gridColor)
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,7 +175,6 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-//                        .background(gameColor(currentVersion), RoundedCornerShape(8.dp))
                         .padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -194,56 +190,72 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                         )?.replace("\u000c", " ")
 
                     // 1 card similar to gen 1 Pokedex
-                    DexBox {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                coil.compose.AsyncImage(
-                                    model = spriteUrl(p.id, currentVersion),
-                                    contentDescription = p.name,
-                                    modifier = Modifier
-                                        .size(120.dp)
-                                        .clipToBounds()
-                                        .graphicsLayer(scaleX = 1.6f, scaleY = 1.6f),
-                                    filterQuality = FilterQuality.None
-                                )
-                                Text("No.${p.id.toString().padStart(3, '0')}")
+                    when (selectedTab) {
+                        DexTab.INFO -> {
+                            DexBox {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        coil.compose.AsyncImage(
+                                            model = spriteUrl(p.id, currentVersion),
+                                            contentDescription = p.name,
+                                            modifier = Modifier
+                                                .size(120.dp)
+                                                .clipToBounds()
+                                                .graphicsLayer(scaleX = 1.6f, scaleY = 1.6f),
+                                            filterQuality = FilterQuality.None
+                                        )
+                                        Text("No.${p.id.toString().padStart(3, '0')}")
+                                    }
+
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            p.name.uppercase(),
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(genus?.removeSuffix(" Pokémon")?.uppercase() ?: "")
+                                        Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
+                                        Text("WT ${pounds}lb")
+                                    }
+                                }
+                                DexRail()
+
+                                if (!flavorText.isNullOrBlank()) {
+                                    Text(text = flavorText, fontSize = 16.sp)
+                                }
                             }
+                        }
 
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DexTab.STATS -> {
+                            // stats box
+                            DexBox {
                                 Text(
-                                    p.name.uppercase(),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = "Base Stats",
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                                Text(genus?.removeSuffix(" Pokémon")?.uppercase() ?: "")
-                                Text("HT ${feet}′${inches.toString().padStart(2, '0')}″")
-                                Text("WT ${pounds}lb")
+                                p.stats.forEach { stat ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(statLabel(stat.stat.name))
+                                        Text("${stat.baseStat}")
+                                    }
+                                }
                             }
                         }
-                        DexRail()
 
-                        if (!flavorText.isNullOrBlank()) {
-                            Text(text = flavorText, fontSize = 16.sp)
-                        }
-                    }
-
-                    // stats box
-                    DexBox {
-                        Text(
-                            text = "Base Stats",
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        p.stats.forEach { stat ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(statLabel(stat.stat.name))
-                                Text("${stat.baseStat}")
+                        DexTab.CRY, DexTab.AREA -> {
+                            DexBox {
+                                Text(
+                                    "Coming soon",
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -256,12 +268,20 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
             ) {
                 DexBox {
                     Row {
-                        DexMenuItem ("INFO", picked = selectedTab == DexTab.INFO) { selectedTab = DexTab.INFO }
-                        DexMenuItem("CRY", picked = selectedTab == DexTab.CRY) { selectedTab = DexTab.CRY }
+                        DexMenuItem("INFO", picked = selectedTab == DexTab.INFO) {
+                            selectedTab = DexTab.INFO
+                        }
+                        DexMenuItem("CRY", picked = selectedTab == DexTab.CRY) {
+                            selectedTab = DexTab.CRY
+                        }
                     }
                     Row {
-                        DexMenuItem("AREA", picked = selectedTab == DexTab.AREA) { selectedTab = DexTab.AREA }
-                        DexMenuItem("STATS", picked = selectedTab == DexTab.STATS) { selectedTab = DexTab.STATS }
+                        DexMenuItem("AREA", picked = selectedTab == DexTab.AREA) {
+                            selectedTab = DexTab.AREA
+                        }
+                        DexMenuItem("STATS", picked = selectedTab == DexTab.STATS) {
+                            selectedTab = DexTab.STATS
+                        }
                     }
                 }
             }
@@ -342,36 +362,15 @@ fun DexRail(squares: Int = 8) {
 enum class DexTab { INFO, CRY, AREA, STATS }
 
 @Composable
-fun RowScope.DexMenuItem(label: String, picked: Boolean, onClick: () -> Unit ) {
+fun RowScope.DexMenuItem(label: String, picked: Boolean, onClick: () -> Unit) {
     Text(
         text = if (picked) "▶ $label" else "  $label",
         fontSize = 18.sp,
         modifier = Modifier
             .weight(1f)
             .clickable { onClick() }
-            .padding(vertical = 6.dp)
-    )
+            .padding(vertical = 6.dp))
 }
-
-// add grid background for detail view of each Pokemon
-//fun Modifier.gridBackground(lineColor: Color, spacing: Dp = 24.dp): Modifier = this.drawBehind {
-//
-//    val step = spacing.toPx()
-//
-//    // vertical lines
-//    var x = 0f
-//    while (x < size.width) {
-//        drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3f)
-//        x += step
-//    }
-//
-//    // horizontal lines
-//    var y = 0f
-//    while (y < size.height) {
-//        drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
-//        y += step
-//    }
-//}
 
 // formatting for stats
 fun statLabel(apiName: String): String = if (apiName == "hp") {
