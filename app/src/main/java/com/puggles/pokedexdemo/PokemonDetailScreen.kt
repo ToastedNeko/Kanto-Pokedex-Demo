@@ -184,10 +184,13 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                     val feet = totalInches / 12
                     val inches = totalInches % 12
                     val pounds = String.format(Locale.US, "%.1f", p.weight * 0.220462)
+                    val versionName = currentVersion.name.lowercase()
+                    val englishEntries = flavorTextEntries.filter { it.language?.name == "en" }
                     val flavorText =
-                        flavorTextEntries.firstOrNull() { it.language?.name == "en" }?.flavorText?.replace(
-                            "\n", " "
-                        )?.replace("\u000c", " ")
+                        (englishEntries.firstOrNull() { it.version?.name == versionName }
+                            ?: englishEntries.firstOrNull())
+                            ?.flavorText
+                            ?.replace("\n", " ")?.replace("\u000c", " ")
 
                     // 1 card similar to gen 1 Pokedex
                     when (selectedTab) {

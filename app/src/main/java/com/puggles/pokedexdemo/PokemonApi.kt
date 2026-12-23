@@ -52,14 +52,16 @@ data class Stat(
 )
 
 data class FlavorTextEntry(
-    @SerializedName("flavor_text") val flavorText: String?, val language: FlavorLanguage?
+    @SerializedName("flavor_text") val flavorText: String?,
+    val language: FlavorLanguage?,
+    val version: FlavorLanguage?
 )
 
 data class FlavorLanguage(
     val name: String
 )
 
-data class Genus (
+data class Genus(
     val genus: String?, val language: FlavorLanguage?
 )
 

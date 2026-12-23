@@ -13,9 +13,8 @@ import coil.ImageLoaderFactory
 class PokedexApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
-        // ignore Github refreshing only for 5 minutes note
-        // sprites don't change; saved copy will work offline
-            .respectCacheHeaders(false)
-            .build()
+            // ignore Github refreshing only for 5 minutes note
+            // sprites don't change; saved copy will work offline
+            .respectCacheHeaders(false).build()
     }
 }

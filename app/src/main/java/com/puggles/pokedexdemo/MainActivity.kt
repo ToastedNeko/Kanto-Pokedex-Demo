@@ -417,13 +417,13 @@ fun PokemonListScreen(
                         Box(
                             modifier = Modifier
                                 // when a type is chosen, fade others out
-                                .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
+                            .alpha(if (pickedTypes.isEmpty() || isPicked) 1f else 0.35f)
                                 .clip(RoundedCornerShape(50))
                                 // add type or remove it if it's already picked
-                                .clickable {
-                                    pickedTypes =
-                                        if (isPicked) pickedTypes - type else pickedTypes + type
-                                }
+                            .clickable {
+                                pickedTypes =
+                                    if (isPicked) pickedTypes - type else pickedTypes + type
+                            }
                                 .padding(vertical = 6.dp)) {
                             TypeBadge(type, picked = isPicked)
                         }
@@ -559,9 +559,9 @@ fun PokemonListScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
 //                            .background(Color.Red.copy(alpha = 0.25f))
-                            .clickable(
-                                interactionSource = backToTopPress, indication = null
-                            ) { goToTop() }
+                        .clickable(
+                            interactionSource = backToTopPress, indication = null
+                        ) { goToTop() }
                             .padding(horizontal = 24.dp, vertical = 8.dp)) {
                         Button(
                             onClick = goToTop,
@@ -631,11 +631,10 @@ fun PokemonItem(
 ) {
     // compact gen1 original list style
     val isFull = style == ListStyle.FULL
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 4.dp),
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }
+        .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
 
@@ -688,10 +687,7 @@ fun PokemonItem(
 // caught is full color; not caught is faded
 @Composable
 fun PokedexTile(
-    pokemon: Pokemon,
-    version: GameVersion,
-    onToggleCaught: () -> Unit,
-    onClick: () -> Unit
+    pokemon: Pokemon, version: GameVersion, onToggleCaught: () -> Unit, onClick: () -> Unit
 ) {
 
     Box(
@@ -700,11 +696,9 @@ fun PokedexTile(
             .clip(RoundedCornerShape(8.dp))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(6.dp)
-    ) {
+            .padding(6.dp)) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val placeholder = BitmapPainter(
                 ImageBitmap.imageResource(R.drawable.placeholder_pokeball),
@@ -716,7 +710,7 @@ fun PokedexTile(
                 contentDescription = pokemon.name,
                 modifier = Modifier
                     .size(128.dp)
-                    .alpha(if(pokemon.isCaught) 1f else 0.3f),
+                    .alpha(if (pokemon.isCaught) 1f else 0.3f),
                 filterQuality = FilterQuality.None,
                 placeholder = placeholder,
                 error = placeholder
@@ -728,11 +722,9 @@ fun PokedexTile(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                pokemon.name,
-                fontSize = 16.sp,
+                pokemon.name, fontSize = 16.sp,
                 // long names get "..." instead of wrapping
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
         Box(modifier = Modifier.align(Alignment.TopEnd)) {

@@ -93,11 +93,8 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
 
         for (version in versions) {
             for (id in 1..151) {
-                val request = ImageRequest.Builder(context)
-                    .data(spriteUrl(id, version))
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .size(1)
-                    .build()
+                val request = ImageRequest.Builder(context).data(spriteUrl(id, version))
+                    .memoryCachePolicy(CachePolicy.DISABLED).size(1).build()
                 // allows downloads while not blocking app
                 imageLoader.enqueue(request)
             }
@@ -117,7 +114,7 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
                     val detail = api.getPokemonDetail(id)
                     val species = api.getPokemonSpecies(id)
                     val text = species.flavorTextEntries ?: emptyList()
-                    val genus = species.genera?.firstOrNull {it.language?.name == "en" }?.genus
+                    val genus = species.genera?.firstOrNull { it.language?.name == "en" }?.genus
 
                     detailCache.save(id, SavedDetail(detail, text, genus))
                 }
@@ -214,8 +211,6 @@ class PokemonViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
-
-//    private val _exportResult = MutableStateFlow("")
 
     fun exportAllCaught(onExport: (String) -> Unit) {
         viewModelScope.launch {
