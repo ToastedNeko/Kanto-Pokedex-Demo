@@ -240,14 +240,15 @@ fun PokemonDetailScreen(pokemonId: Int, viewModel: PokemonViewModel, onBack: () 
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                p.stats.forEach { stat ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(statLabel(stat.stat.name))
-                                        Text("${stat.baseStat}")
-                                    }
+                                // get Gen 1 data from Gen1Stats
+                                // lookup Pokemon's row
+                                val stats = gen1Stats[p.id]
+                                if (stats != null) {
+                                    StatRow("HP", stats.hp)
+                                    StatRow("ATTACK", stats.attack)
+                                    StatRow("DEFENSE", stats.defense)
+                                    StatRow("SPEED", stats.speed)
+                                    StatRow("SPECIAL", stats.special)
                                 }
                             }
                         }
@@ -373,6 +374,17 @@ fun RowScope.DexMenuItem(label: String, picked: Boolean, onClick: () -> Unit) {
             .weight(1f)
             .clickable { onClick() }
             .padding(vertical = 6.dp))
+}
+
+@Composable
+fun StatRow(label: String, value: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label)
+        Text("$value")
+    }
 }
 
 // formatting for stats
